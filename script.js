@@ -341,7 +341,7 @@
   const POPULAR_SAUCE_LIMIT = 10; // 홈·목록·상세 순위 표시를 함께 유지한다.
 
   const RECIPES = [
-    { id: 's1', date: '2021-12-26', cat: '소스', emoji: '🥣', img: 'assets/cards/건희소스(오리지널)_2021.jpg?v=3', imgFit: 'cover', imgBg: '#A8CCDC', tint: 'linear-gradient(160deg,#FDECD9,#F8D9BE)', name: '건희소스', ver: '오리지널 · 2021', source: '버블 건희', star: true, person: '건희', desc: '<b>원어스</b>의 <b>건희</b>가 즐겨 먹는 콤보 소스 중 단맛 버전으로, 대한민국에서 가장 유명한 국민 소스이다.',
+    { id: 's1', date: '2021-12-26', cat: '소스', emoji: '🥣', img: 'assets/cards/건희소스(오리지널)_2021.jpg?v=3', heroDesc: '훠궈 왕자와 하이디라오', heroImg: 'assets/monthly-sauce/s1.jpg?v=1', imgFit: 'cover', imgBg: '#A8CCDC', tint: 'linear-gradient(160deg,#FDECD9,#F8D9BE)', name: '건희소스', ver: '오리지널 · 2021', source: '버블 건희', star: true, person: '건희', desc: '<b>원어스</b>의 <b>건희</b>가 즐겨 먹는 콤보 소스 중 단맛 버전으로, 대한민국에서 가장 유명한 국민 소스이다.',
       ings: [['땅콩참깨소스', '1', '스푼'], ['스위트칠리소스', '2.5', '스푼'], ['다진 마늘', '0.5', '스푼'], ['다진 파', '0.5', '스푼'], ['참깨', '1', '스푼'], ['땅콩가루', '1', '스푼'], ['마라시즈닝(고춧가루)', '0.5', '스푼'], ['고추기름', '1', '스푼'], ['설탕', '0.3', '스푼'], ['매운소고기소스', '0.5', '스푼']],
       steps: [],
       tip: '너무 달면 설탕과 스위트칠리소스를 취향에 맞게 조절하기' },
@@ -1561,6 +1561,7 @@
     '2026-09': 's4',   // 화령소스
     '2026-10': 's28',  // 범이소스
     '2026-11': 's5',   // 영지소스 2025
+    '2026-12': 's1',   // 건희소스 오리지널
   };
   function monthKey(now) {
     return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
