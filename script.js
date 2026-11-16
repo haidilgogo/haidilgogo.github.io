@@ -1543,18 +1543,15 @@
     });
   }
 
-  // ── 이 달의 레시피(월간 히어로 카레셀) ── 매월 자동 교체(서버 없이 월 계산). 큰 이미지 히어로 3-5개를 가로 스와이프.
+  // ── 홈 맨 위 배너(가로로 넘기는 큰 배너) ── 추천 조합 · 이달의 소스 · 가이드 · 칼럼. 목록은 pickMonthlyFeatures 가 만든다.
   const monthlyFeatureEl = document.getElementById('monthlyFeature');
   const mfScroll = document.getElementById('mfScroll');
   const mfDots = document.getElementById('mfDots');
   const MONTHLY_COUNT = 4;
 
-  // 👉 나중에 "이 달의 레시피"를 직접 고르려면 아래 함수를 특정 레시피 배열 반환으로 바꾸면 됨
-  //    (예: return ['건희소스','마라훠궈탕',...].map(n => RECIPES.find(r => r.name === n)).filter(Boolean);)
-  // ── 이 달의 소스 (첫 배너) ──────────────────────────────────
-  // 규칙: 매월 1일에 소스 카테고리에서 하나로 자동 변경.
-  // 특정 달을 손으로 지정하려면 아래 MONTHLY_SAUCE_PINS에 '연-월': 레시피id 를 추가하면
-  // 그 달엔 그게 우선한다(자동선택 무시). 지정 없는 달은 monthIdx로 자동 순환.
+  // ── 이 달의 소스 ──────────────────────────────────
+  // 규칙: 아래 MONTHLY_SAUCE_PINS 에 '연-월': 레시피id 로 지정한 달에만 나온다.
+  // 지정이 없는 달에는 이달의 소스가 없다 — 배너와 「이달의 소스」 표시가 나오지 않는다.
   const MONTHLY_SAUCE_PINS = {
     '2026-07': 's19',
     '2026-08': 's19',
@@ -1567,22 +1564,23 @@
     return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
   }
   function pickMonthlySauce(now) {
-    const saucePool = RECIPES.filter((r) => r.cat === '소스' && r.img);
-    if (!saucePool.length) return null;
     const pinId = MONTHLY_SAUCE_PINS[monthKey(now)];
-    if (pinId) {
-      const pinned = saucePool.find((r) => r.id === pinId);
-      if (pinned) return pinned;
-    }
-    // 지정 없으면: 2026-01 기준 경과 월로 소스풀을 매월 한 칸씩 순환.
-    const monthIdx = (now.getFullYear() - 2026) * 12 + now.getMonth();
-    const idx = ((monthIdx % saucePool.length) + saucePool.length) % saucePool.length;
-    return saucePool[idx];
+    if (!pinId) return null;
+    // 배너에 큰 그림이 필요하므로 그림이 있는 소스만 고른다.
+    return RECIPES.find((r) => r.id === pinId && r.cat === '소스' && r.img) || null;
+  }
+  // 지정표 검사(로컬에서만) — 쓸 수 없는 지정(없는 id · 소스가 아님 · 그림 없음)을 콘솔에 알린다.
+  if (IS_DEV) {
+    Object.keys(MONTHLY_SAUCE_PINS).forEach((ym) => {
+      const id = MONTHLY_SAUCE_PINS[ym];
+      const r = RECIPES.find((x) => x.id === id);
+      if (!r || r.cat !== '소스' || !r.img) console.warn(`⚠️ 하딜고고: 이달의 소스 지정 ${ym} → "${id}" 은 쓸 수 없음(없는 id · 소스가 아님 · 그림 없음) — 그달에는 이달의 소스가 나오지 않습니다.`);
+    });
   }
   // '이달의 소스' 배지 마크업 — 모달(.modal-badge-row)·브라우즈 그리드 카드(.hc-badge-slot) 공용.
   const MONTHLY_BADGE_HTML = '<span class="monthly-badge">이달의 소스</span>';
 
-  // ── 기획 칼럼(배너 4번 — 순서는 pickMonthlyFeatures) ─────────────
+  // ── 기획 칼럼(배너 순서는 pickMonthlyFeatures) ─────────────
   // 레시피가 아닌 '읽을거리' 배너. 클릭 시 칼럼 패널이 열리고 하단에 관련 소스 자동 목록.
   // 배너 사진은 bannerImg 경로의 것을 쓴다 — bannerImg를 비우면 초록 그라데이션(bannerBg)+🌿로 그린다.
   // 하단 소스 목록은 ingFilter 재료가 ings에 든 레시피를 자동 수집(수동 관리 불필요).
@@ -1757,7 +1755,7 @@
     ],
   };
 
-  // ── 가이드 배너(이달의 소스 바로 뒤 — 순서는 pickMonthlyFeatures) ──────
+  // ── 가이드 배너(이달의 소스가 있으면 그 뒤 — 순서는 pickMonthlyFeatures) ──────
   // 홈 아래쪽 '하이디라오가 처음인 당신에게' 가이드를 히어로 배너에도 한 번 더 노출한다.
   // 홈 배너와 히어로 배너 모두 이 아티클을 연다(내용 공유).
   // 아티클은 고수·잡학 아티클과 같은 칼럼 패널(openColumn)을 그대로 쓴다 — 배너 스타일만
@@ -1965,7 +1963,7 @@
     const out = [];
     // 순서 = 추천조합 → 이달의 소스 → 가이드 → 고수 → 안물안궁.
     if (COMBO_ON) out.push(COMBO_COLUMN);
-    // 이 달의 소스(고정/자동). 레시피로 된 배너는 이것 하나뿐이다 — 「이달의 소스」 머리글이 여기에만 붙는다.
+    // 이 달의 소스(지정한 달에만). 레시피로 된 배너는 이것 하나뿐이다 — 「이달의 소스」 머리글이 여기에만 붙는다.
     const monthlySauce = pickMonthlySauce(now);
     if (monthlySauce) out.push(monthlySauce);
     out.push(GUIDE_BANNER);
@@ -2336,7 +2334,7 @@
   }
   // rankIdx: 0-based 순위(배지 표시), null이면 배지 없음. isMonthly: '이달의 소스'면 true.
   // 순위 배지 옆에 가로로 나란히(순위→이달의 소스 순서, 모달과 동일). 캐시 히트여도 매번 호출해
-  // 배지(월이 바뀌면 이달의 소스도 바뀜)·즐겨찾기·좋아요를 최신화.
+  // 배지(월이 바뀌면 이달의 소스도 바뀌거나 없어짐)·즐겨찾기·좋아요를 최신화.
   function syncBrowseGridCard(el, r, rankIdx, isMonthly) {
     el.querySelector('.hc-badge-slot').innerHTML =
       (rankIdx != null ? homeRankBadge(rankIdx) : '') + (isMonthly ? MONTHLY_BADGE_HTML : '');
