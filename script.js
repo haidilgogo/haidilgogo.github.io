@@ -1909,7 +1909,7 @@
       '<button class="col-cta" type="button" data-go="menu">메뉴 보러 가기</button>',
   };
 
-  // ── 추천조합 배너(맨 앞) ─────────────────────────────
+  // ── 추천조합 배너(자리는 pickMonthlyFeatures — COMBO_LEAD_UNTIL 까지 맨 앞) ──
   // 영지소스 2025 + 치즈 분모자. 누르면 고수·가이드와 같은 칼럼 패널이 열린다.
   // 그림·제목 → 도입(본문) → 「추천 메뉴」 치즈 분모자 → 「추천 레시피」 영지소스 순서(아래 menusFirst).
   // 제목은 다른 배너와 같은 30px, 아주 좁은 폰(345px 이하)에서만 26px로 줄여 한 줄을 지킨다(titleSmall).
@@ -1955,16 +1955,23 @@
       '</ol>',
   };
 
+  // 추천조합이 맨 앞에 오는 마지막 달('연-월'). 그다음 달부터는 이달의 소스가 맨 앞이고 추천조합은 그 뒤다.
+  // 새 추천조합을 올려 맨 앞에 두려면 그 달로 바꾼다. 달은 이달의 소스와 같은 monthKey 로 센다(함께 바뀐다).
+  const COMBO_LEAD_UNTIL = '2026-11';
+
   function pickMonthlyFeatures() {
     const pool = RECIPES.filter((r) => r.img); // 히어로는 큰 이미지 필요
     if (!pool.length) return [];
     const now = new Date();
     const out = [];
-    // 순서 = 추천조합 → 이달의 소스 → 가이드 → 고수 → 안물안궁.
-    if (COMBO_ON) out.push(COMBO_COLUMN);
+    // 순서 = 추천조합 → 이달의 소스 → 가이드 → 고수 → 안물안궁(COMBO_LEAD_UNTIL 까지).
+    //        그 뒤 달에는 이달의 소스 → 추천조합 → 가이드 → 고수 → 안물안궁.
+    const comboLeads = monthKey(now) <= COMBO_LEAD_UNTIL;
+    if (COMBO_ON && comboLeads) out.push(COMBO_COLUMN);
     // 이 달의 소스(지정한 달에만). 레시피로 된 배너는 이것 하나뿐이다 — 「이달의 소스」 머리글이 여기에만 붙는다.
     const monthlySauce = pickMonthlySauce(now);
     if (monthlySauce) out.push(monthlySauce);
+    if (COMBO_ON && !comboLeads) out.push(COMBO_COLUMN);
     out.push(GUIDE_BANNER);
     out.push(GOSU_COLUMN);
     out.push(HOTPOT_TRIVIA_COLUMN);
@@ -1999,7 +2006,7 @@
       // 히어로 전용 이미지(heroImg) 있으면 그걸, 없으면 카드 썸네일(img)로 폴백
       const heroImg = r.heroImg || r.img;
       // 레시피 배너(= 이달의 소스)에만 제목 위 '이달의 소스' kicker — '소스'만 빨강(.mf-badge-em).
-      // 추천조합 배너가 맨 앞에 오므로 자리(첫 배너 i===0)가 아니라 배너 종류로 고른다.
+      // 맨 앞 배너가 달마다 다를 수 있으므로 자리(첫 배너 i===0)가 아니라 배너 종류로 고른다.
       const kicker = '<div class="mf-kicker">이달의 <span class="mf-badge-em">소스</span></div>';
       return '<button class="mf-hero" type="button" aria-label="' + r.name + ' 자세히 보기">'
         + '<img src="' + heroImg + '" alt="' + r.name + '" draggable="false">'
@@ -9125,7 +9132,7 @@
   const 상위메뉴 = (t) => t.subs.flatMap((sub) => 하위메뉴(t.name, sub));
   const IMG = (n) => 'assets/menu/' + n + '.webp';
   /* 🔴 목록 그림이 **칸을 꽉 채우는** 메뉴. 여기 적힌 것만 예외다.
-     나머지 129장은 「접시에 담긴 음식 · 배경 투명」이 규칙이고, 크림 칸 가운데에 그림자와 함께 놓인다.
+     나머지 그림은 「접시에 담긴 음식 · 배경 투명」이 규칙이고, 크림 칸 가운데에 그림자와 함께 놓인다.
 
      쿵푸면은 그림이 **접시가 아니라 면을 뽑는 공연 장면**이라(SIGNATURE 메뉴),
      접시로 그리면 다른 넓적면과 구분이 안 된다. 공연 그림을 그대로 쓰되 80px 목록에서
@@ -9654,7 +9661,7 @@
 
   // 담은 줄의 그림 24px. 🔴 카드용 그림(IMG)을 쓴다 — 목록 카드가 이미 받아 둔 파일이라 새로 안 받는다.
   //    전골도 카드용이다(냄비 칸의 `-타일`이 아니다 — 그건 담는 순간 따로 받는 파일이다).
-  //    그림이 없는 항목(`img` 표시 없음)은 자리만 비운다(지금은 메뉴 133개·육수 12개 모두 `img` 표시가 있다).
+  //    그림이 없는 항목(`img` 표시 없음)은 자리만 비운다(지금은 메뉴 134개·육수 12개 모두 `img` 표시가 있다).
   const 줄그림 = (n, 있나) => (있나 ? `<img src="${IMG(n)}" alt="">` : '');
 
   function renderSheet() {

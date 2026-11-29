@@ -312,6 +312,16 @@ window.MENU_DATA = {
      "up": "고기",
      "sub": "소양돈고기",
      "o": 0.026
+    },
+    {
+     "n": "백천엽",
+     "img": true,
+     "part": false,
+     "jeju": false,
+     "up": "내장",
+     "sub": "내장류",
+     "o": 0.025,
+     "ob": true
     }
    ]
   },
