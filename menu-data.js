@@ -322,6 +322,15 @@ window.MENU_DATA = {
      "sub": "내장류",
      "o": 0.025,
      "ob": true
+    },
+    {
+     "n": "크리스마스 눈꽃 소갈비살",
+     "img": true,
+     "part": true,
+     "jeju": false,
+     "up": "고기",
+     "sub": "소양돈고기",
+     "o": 0.025
     }
    ]
   },
@@ -645,6 +654,15 @@ window.MENU_DATA = {
      "up": "완자·가공류",
      "sub": "완자류",
      "o": 0.045
+    },
+    {
+     "n": "크리스마스 눈꽃 새우완자",
+     "img": true,
+     "part": true,
+     "jeju": false,
+     "up": "완자·가공류",
+     "sub": "완자류",
+     "o": 0.042
     }
    ]
   },
