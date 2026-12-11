@@ -878,24 +878,6 @@ window.MENU_DATA = {
      "o": 0.409
     },
     {
-     "n": "겨울죽순",
-     "img": true,
-     "part": false,
-     "jeju": false,
-     "up": "채소·버섯",
-     "sub": "근경류",
-     "o": 0.682
-    },
-    {
-     "n": "목이버섯",
-     "img": true,
-     "part": false,
-     "jeju": false,
-     "up": "채소·버섯",
-     "sub": "근경과 버섯",
-     "o": 0.583
-    },
-    {
      "n": "배추",
      "img": true,
      "part": false,
@@ -1223,15 +1205,6 @@ window.MENU_DATA = {
      "up": "사이드·디저트",
      "sub": "디저트",
      "o": 0.3
-    },
-    {
-     "n": "사천식 푸딩",
-     "img": true,
-     "part": true,
-     "jeju": false,
-     "up": "사이드·디저트",
-     "sub": "디저트",
-     "o": 0.5
     },
     {
      "n": "파전병",
