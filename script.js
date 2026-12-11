@@ -300,10 +300,40 @@
     if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo || back.getUTCDate() !== day) return Infinity;   // 없는 날
     return utc - 9 * 60 * 60 * 1000;   // 한국 시간 그날 0시
   }
-  // 아래 세 함수의 now 는 판정 시각(밀리초)이다. 안 주면 지금. 한 번의 판정 안에서는 같은 값을 넘긴다.
+  // 영업시간이 바뀌는 지점 — at 시각(한국 시간 'YYYY-MM-DD HH:MM')부터 매장 카드에 hours 를 보여 준다.
+  //    그 전에는 STORES 의 hours 를 그대로 보여 준다. 보는 사람 기기의 시간대와 상관없이 한국 시간으로 잰다.
+  //    열어 둔 화면도 그 시각에 바뀐다(아래 「공개 시각 전환」).
+  //    시각이 지나면 STORES 의 hours 를 새 값으로 고치고 이 줄은 지워도 된다(남겨 둬도 동작은 같다).
+  //    시각 모양이 틀리면 바뀌지 않은 채로 둔다.
+  const STORE_HOURS_CHANGE = {
+    '청량리점': { at: '2026-12-15 05:01', hours: '10:00 – 05:00' },
+  };
+  // 바뀌는 시각(밀리초). 없거나 모양이 틀리면 Infinity.
+  function storeHoursChangeTime(name) {
+    const c = STORE_HOURS_CHANGE[name];
+    const m = c && /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(c.at);
+    if (!m) return Infinity;
+    const y = +m[1], mo = +m[2] - 1, day = +m[3], hh = +m[4], mi = +m[5];
+    if (hh > 23 || mi > 59) return Infinity;
+    const utc = Date.UTC(y, mo, day, hh, mi);
+    const back = new Date(utc);
+    if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo || back.getUTCDate() !== day) return Infinity;   // 없는 날
+    return utc - 9 * 60 * 60 * 1000;   // 한국 시간
+  }
+  // 아래 함수들의 now 는 판정 시각(밀리초)이다. 안 주면 지금. 한 번의 판정 안에서는 같은 값을 넘긴다.
+  // 그 시각에 매장 카드에 보여 줄 영업시간.
+  function storeHours(s, now) {
+    const c = STORE_HOURS_CHANGE[s.name];
+    if (!c) return s.hours;
+    return (now === undefined ? Date.now() : now) >= storeHoursChangeTime(s.name) ? c.hours : s.hours;
+  }
   // 「오픈 예정」 상태를 매장 순서대로 적은 열쇠 — 화면을 그릴 때의 값과 지금 값이 다르면 다시 그린다.
   function storeSoonKey(now) {
     return STORES.map((s) => (storeIsSoon(s, now) ? 1 : 0)).join('');
+  }
+  // 매장 카드용 열쇠 — 「오픈 예정」 상태에 보여 줄 영업시간까지 더한 것.
+  function storeCardsKey(now) {
+    return STORES.map((s) => (storeIsSoon(s, now) ? 1 : 0) + ':' + (storeHours(s, now) || '')).join('|');
   }
   function storeNotYetOpen(name, now) {
     return (now === undefined ? Date.now() : now) < storeOpenTime(name);
@@ -5527,12 +5557,12 @@
     });
     updateStoreUnderline();
   }
-  let storesDrawnKey = '';   // 매장 카드가 마지막으로 맞춰진 storeSoonKey()
+  let storesDrawnKey = '';   // 매장 카드가 마지막으로 맞춰진 storeCardsKey()
   function renderStores() {
     const wrap = document.getElementById('stores');
     if (!wrap) return;
     const at = Date.now();
-    storesDrawnKey = storeSoonKey(at);
+    storesDrawnKey = storeCardsKey(at);
     wrap.innerHTML = '';
     const showAll = activeRegion === '전국';
     const list = STORES.filter((s) => showAll || s.region === activeRegion);
@@ -5551,14 +5581,17 @@
         h.textContent = s.region;
         wrap.appendChild(h);
       }
-      wrap.appendChild(buildStoreCard(s, storeIsSoon(s, at)));
+      wrap.appendChild(buildStoreCard(s, storeIsSoon(s, at), at));
     });
   }
   // 매장 카드 하나. soon 이면 배지와 안내 문구만, 아니면 정보와 버튼을 그린다.
-  function buildStoreCard(s, soon) {
+  // now = 판정 시각(영업시간을 고를 때 쓴다). 안 주면 지금.
+  function buildStoreCard(s, soon, now) {
     const card = document.createElement('div');
     card.className = 'store' + (soon ? ' store--soon' : '');
     card.dataset.store = s.name;
+    const hours = storeHours(s, now);
+    card.dataset.hours = hours || '';
 
     const top = document.createElement('div');
     top.className = 'store-top';
@@ -5591,10 +5624,10 @@
       a.appendChild(copy); // 주소 블록 옆(형제) — 짧으면 글자 바로 뒤, 2줄이면 오른쪽 위(혼자 안 떨어짐)
       card.appendChild(a);
     }
-    if (s.hours && !soon) {
+    if (hours && !soon) {
       const h = document.createElement('div');
       h.className = 'store-info';
-      h.innerHTML = '<span class="store-i"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg></span><span>' + s.hours + '</span>';
+      h.innerHTML = '<span class="store-i"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg></span><span>' + hours + '</span>';
       card.appendChild(h);
     }
     if (soon) {
@@ -5715,7 +5748,7 @@
 
     return card;
   }
-  // 공개 시각이 지나 「오픈 예정」이 바뀐 매장 카드만 새로 만들어 바꿔 끼운다.
+  // 공개 시각이 지나 「오픈 예정」이나 영업시간이 바뀐 매장 카드만 새로 만들어 바꿔 끼운다.
   // 다른 카드는 그대로 두므로 펼쳐 둔 지도 메뉴와 키보드 초점이 유지된다(지역 필터·개수도 그대로).
   function refreshStoreCards(now) {
     const wrap = document.getElementById('stores');
@@ -5724,9 +5757,9 @@
       const s = STORES.find((x) => x.name === card.dataset.store);
       if (!s) return;
       const soon = storeIsSoon(s, now);
-      if (card.classList.contains('store--soon') !== soon) card.replaceWith(buildStoreCard(s, soon));
+      if (card.classList.contains('store--soon') !== soon || card.dataset.hours !== (storeHours(s, now) || '')) card.replaceWith(buildStoreCard(s, soon, now));
     });
-    storesDrawnKey = storeSoonKey(now);
+    storesDrawnKey = storeCardsKey(now);
   }
 
   // ── 지도 드롭다운(네이버/카카오) 닫기 ──
@@ -6871,7 +6904,8 @@
   renderStores();
 
   // ── 공개 시각 전환 ──
-  // STORE_OPEN_DATE 의 날짜가 오면 매장 탭과 스티커 매장 고르기를 다시 그린다(새로고침 없이).
+  // STORE_OPEN_DATE 의 날짜가 오면 매장 탭과 스티커 매장 고르기를, STORE_HOURS_CHANGE 의 시각이 오면 매장 탭을
+  // 다시 그린다(새로고침 없이).
   // 다음 공개 시각에 맞춰 타이머를 걸고, 화면으로 돌아오거나 창이 초점을 받을 때도 다시 본다 —
   // 기기가 잠들어 있던 동안 타이머가 멈췄을 수 있어서다. 타이머는 길어도 6시간마다 한 번 깨어 다시 잰다.
   // 매장 탭과 스티커 매장 고르기는 각자 맞춰진 상태를 기억해 두고, 지금 상태와 다른 쪽만 고친다
@@ -6881,9 +6915,8 @@
   let storeOpenTimer = 0;
   function checkStoreOpen() {
     const at = Date.now();
-    const key = storeSoonKey(at);
-    if (key !== storesDrawnKey) refreshStoreCards(at);
-    if (key !== stampItemsDrawnKey) buildStampStoreItems(at);
+    if (storeCardsKey(at) !== storesDrawnKey) refreshStoreCards(at);
+    if (storeSoonKey(at) !== stampItemsDrawnKey) buildStampStoreItems(at);
     scheduleStoreOpenCheck(at);
   }
   function scheduleStoreOpenCheck(at) {
@@ -6891,6 +6924,10 @@
     let next = Infinity;
     Object.keys(STORE_OPEN_DATE).forEach((name) => {
       const t = storeOpenTime(name);
+      if (t > at && t < next) next = t;
+    });
+    Object.keys(STORE_HOURS_CHANGE).forEach((name) => {
+      const t = storeHoursChangeTime(name);
       if (t > at && t < next) next = t;
     });
     if (next === Infinity) return;
